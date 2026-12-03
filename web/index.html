@@ -1,14 +1,14 @@
 <!doctype html>
-<html lang="es">
+<html lang="es" class="dark">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>SO-101 · ciclo del marcador</title>
+    <title>Navbe Robots · LeRobot SO-101</title>
     <script>
       (() => {
         const stored = localStorage.getItem("theme");
-        const isDark = stored === "dark";
+        const isDark = stored !== "light";
         document.documentElement.classList.toggle("dark", isDark);
       })();
     </script>

@@ -1,6 +1,9 @@
-"""Leader teleop: copy joints to the follower and save a grasp pose on Enter."""
+"""Leader teleop: copy joints to the follower and save a grasp pose when told to stop."""
+
+from __future__ import annotations
 
 import json
+import threading
 import time
 
 try:
@@ -20,33 +23,31 @@ JOINTS = ["shoulder_pan", "shoulder_lift", "elbow_flex", "wrist_flex", "wrist_ro
 DT = 1.0 / 30.0
 
 
-def main() -> None:
-    """Mirror the leader onto the follower. Enter stores the current grasp joints."""
-    print("Mueve el leader hasta el agarre vertical que quieras.")
-    print("Enter en esta consola guarda la pose y cierra.")
+def teach(stop: threading.Event) -> dict[str, float]:
+    """Mirror the leader onto the follower until stop is set, then save the grasp pose."""
     park.require_serial(LEADER_PORT, FOLLOWER_PORT)
-    input("Enter para conectar leader+follower... ")
-
     leader = SO101Leader(SO101LeaderConfig(port=LEADER_PORT, id=LEADER_ID))
     follower = SO101Follower(
-        SO101FollowerConfig(
-            port=FOLLOWER_PORT, id=FOLLOWER_ID, disable_torque_on_disconnect=False
-        )
+        SO101FollowerConfig(port=FOLLOWER_PORT, id=FOLLOWER_ID, disable_torque_on_disconnect=False)
     )
     leader.connect()
     follower.connect()
     try:
-        while True:
+        action = leader.get_action()
+        while not stop.is_set():
             action = leader.get_action()
             follower.send_action(action)
-            if _enter_pressed():
-                pose = {name: float(action[f"{name}.pos"]) for name in JOINTS}
-                paths.GRASP_POSE.parent.mkdir(parents=True, exist_ok=True)
-                paths.GRASP_POSE.write_text(json.dumps(pose, indent=2), encoding="utf-8")
-                print(json.dumps(pose, indent=2))
-                print(f"Guardado en {paths.GRASP_POSE}")
-                return
             time.sleep(DT)
+        pose = {name: float(action[f"{name}.pos"]) for name in JOINTS}
+        paths.GRASP_POSE.parent.mkdir(parents=True, exist_ok=True)
+        paths.GRASP_POSE.write_text(json.dumps(pose, indent=2), encoding="utf-8")
+        profile = json.loads(paths.PROFILE.read_text(encoding="utf-8")) if paths.PROFILE.is_file() else {}
+        profile["gripper_hold"] = round(max(4.0, float(pose["gripper"])), 2)
+        profile.setdefault("gripper_open", 65.0)
+        paths.PROFILE.write_text(json.dumps(profile, indent=2), encoding="utf-8")
+        print(json.dumps(pose, indent=2))
+        print(f"Guardado en {paths.GRASP_POSE} y {paths.PROFILE}")
+        return pose
     finally:
         if follower.is_connected:
             follower.disconnect()
@@ -54,16 +55,15 @@ def main() -> None:
             leader.disconnect()
 
 
-def _enter_pressed() -> bool:
-    """True when Enter was hit in this console (Windows)."""
-    try:
-        import msvcrt
-    except ImportError:
-        return False
-    while msvcrt.kbhit():
-        if msvcrt.getwch() in ("\r", "\n"):
-            return True
-    return False
+def main() -> None:
+    """Console: Enter connects, a second Enter saves the grasp pose and closes."""
+    print("Mueve el leader hasta el agarre vertical que quieras.")
+    input("Enter para conectar leader+follower... ")
+    stop = threading.Event()
+    threading.Thread(
+        target=lambda: (input("Enter guarda la pose y cierra... "), stop.set()), daemon=True
+    ).start()
+    teach(stop)
 
 
 if __name__ == "__main__":

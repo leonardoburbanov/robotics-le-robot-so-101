@@ -31,12 +31,13 @@
         </body>
         <body name="marker" pos="0.24 0 0.010">
             <freejoint name="marker_free" />
-            <geom name="marker" type="box" size="0.0135 0.0585 0.0075" material="marker" friction="2 0.05 0.01" condim="4" />
+            <!-- Reference frame geom for table.py/motion.py extents; physics uses the capsule + clip. -->
+            <geom name="marker" type="box" size="0.0135 0.0585 0.0095" contype="0" conaffinity="0" rgba="0.95 0.82 0.05 0" />
+            <geom name="marker_barrel" type="capsule" fromto="0 -0.048 0 0 0.048 0" size="0.0095" material="marker" friction="1.8 0.05 0.01" condim="4" mass="0.018" />
+            <geom name="marker_clip" type="box" pos="0.011 0.032 0.004" size="0.0025 0.016 0.002" rgba="0.15 0.35 0.85 1" friction="1.5 0.05 0.01" condim="4" mass="0.003" />
         </body>
     </worldbody>
     <contact>
-        <exclude body1="gripper" body2="marker" />
-        <exclude body1="moving_jaw_so101_v1" body2="marker" />
         <exclude body1="gripper" body2="paper" />
         <exclude body1="moving_jaw_so101_v1" body2="paper" />
         <exclude body1="gripper" body2="world" />
