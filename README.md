@@ -1,6 +1,6 @@
 # SO-101 Marker Watch Cycle
 
-Control local para SO-101 que observa una hoja blanca con una camara cenital, decide si el marcador amarillo esta dentro o fuera, y ejecuta una trayectoria suave para devolverlo dentro de la hoja cuando corresponde.
+Puesto local para entrenar y monitorear una tarea concreta del SO-101 (LeRobot): levantar el resaltador (marcatextos) amarillo y dejarlo dentro de la hoja blanca.
 
 ---
 
@@ -13,24 +13,52 @@ Control local para SO-101 que observa una hoja blanca con una camara cenital, de
 | Live viewer (`web/`) | React + Vite UI showing real photo, MuJoCo render, XY map, formulas and stages |
 | Local run artifacts (`data/`, ignored by git) | Calibration, grasp pose, and recorded trials |
 
+## Task Scope (SO-101 training context)
+
+- **Task in this repo:** pick the yellow highlighter and place it fully inside the white paper.
+- **What is already implemented:** calibration, geometric gate, LLM phrase selection, MuJoCo planning, and follower replay.
+- **What is not implemented yet:** full policy training loop (dataset curation, train/eval checkpoints, policy deployment on the arm).
+
 ---
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-  overheadCam[OverheadCameraIndex0] --> watchCycle[so101.watch]
-  followerRobot[SO101FollowerCOM4] --> watchCycle
-  watchCycle --> tableMap[so101.table]
-  tableMap --> twin[MuJoCoTwin]
-  twin --> motionPlan[so101.motion]
-  watchCycle --> vlm[OpenRouterVLM]
-  vlm --> decision[TaskDecision]
-  decision --> motionPlan
-  motionPlan --> followerRobot
-  watchCycle --> liveBus[so101.liveWs8765]
+  observe[ObserveCameraIndex0] --> mapStep[MapHomographyInMuJoCo]
+  mapStep --> gate{MarkerInsideByGeometry}
+  gate -->|yes| idle[NoMotionKeepWatching]
+  gate -->|no| decide[DecideWithClaudeSonnet45]
+  decide --> action[ActInMuJoCoAndFollower]
+  action --> followerRobot[SO101FollowerCOM4]
+  action --> liveBus[LiveWs8765]
+  idle --> liveBus
   liveBus --> webViewer[ViteReactViewer5173]
+  decide --> openrouter[OpenRouterChatCompletions]
 ```
+
+---
+
+## Observe -> Decide -> Act (LLM-assisted)
+
+- **Observe:** `so101.watch` captures the overhead photo (camera index `0`) and `so101.table` maps paper + highlighter into MuJoCo with homography.
+- **Decide:** if geometry already says the full highlighter is inside the sheet, the cycle skips the LLM call. If it is outside, `so101.see` calls OpenRouter (`/api/v1/chat/completions`) with `anthropic/claude-sonnet-4.5`, constrained to exactly two task phrases.
+- **Act:** only when the selected phrase is “put it inside”, `so101.motion` resolves and replays the trajectory on MuJoCo and the follower arm.
+- **Guardrail:** geometry remains the safety gate. The LLM chooses between approved task strings; it does not generate joint control.
+
+The LLM is only a high-level selector in this task. Joint-level behavior remains in deterministic geometry + MuJoCo motion planning.
+
+---
+
+## SO-101 and LeRobot References
+
+- SO-101 docs (Hugging Face LeRobot): [https://huggingface.co/docs/lerobot/so101](https://huggingface.co/docs/lerobot/so101)
+- LeRobot repository: [https://github.com/huggingface/lerobot](https://github.com/huggingface/lerobot)
+- SO-ARM hardware repository: [https://github.com/TheRobotStudio/SO-ARM100](https://github.com/TheRobotStudio/SO-ARM100)
+- LeRobot workflow (record/train): [https://huggingface.co/docs/lerobot/il_robots](https://huggingface.co/docs/lerobot/il_robots)
+- Train-a-policy section: [https://huggingface.co/docs/lerobot/il_robots#train-a-policy](https://huggingface.co/docs/lerobot/il_robots#train-a-policy)
+
+Training note: this repository currently stores local run traces in `data/trials/` and uses `anthropic/claude-sonnet-4.5` (OpenRouter) for task phrase selection; it does not yet train a policy from those traces.
 
 ---
 
@@ -46,6 +74,7 @@ flowchart LR
 | Leader arm on `COM3` | Required only for `so101.teach` |
 | Overhead camera at index `0` | Index `1` was OBS virtual camera in this setup |
 | OpenRouter API key | Required for real cycle task decision |
+| LLM model | `anthropic/claude-sonnet-4.5` via OpenRouter |
 
 ---
 
@@ -223,4 +252,4 @@ git checkout -b feat/short-name
 
 - Run Python commands from repository root, not from `web/`.
 - If port `8765` is busy, close previous `so101.watch` processes first.
-- If marker detection fails repeatedly, verify camera index and lighting before retrying.
+- If highlighter detection fails repeatedly, verify camera index and lighting before retrying.

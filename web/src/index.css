@@ -1,5 +1,233 @@
-html,
-body,
-#root {
-  min-height: 100%;
+@import "tailwindcss";
+
+@custom-variant dark (&:is(.dark *));
+
+/* Navbe Ghost palette (dark-first space game HUD) + crisp light mode counterpart. */
+:root {
+  --radius: 0.625rem;
+  --background: #f4f6fb;
+  --foreground: #0b0e17;
+  --card: #ffffff;
+  --card-foreground: #0b0e17;
+  --popover: #ffffff;
+  --popover-foreground: #0b0e17;
+  --primary: #5b7cfa;
+  --primary-foreground: #06070a;
+  --secondary: #e8ecf7;
+  --secondary-foreground: #0b0e17;
+  --muted: #edf0f7;
+  --muted-foreground: #5c6375;
+  --accent: #5b7cfa;
+  --accent-foreground: #06070a;
+  --destructive: #d46b42;
+  --destructive-foreground: #ffffff;
+  --border: #d9e0ef;
+  --input: #cfd8ea;
+  --ring: #5b7cfa;
+  --ok: #269764;
+  --warn: #d46b42;
+  --gold: #7ec3e6;
+  --cyan: #3a9fd1;
+  --soft: #5b7cfa;
+  --callline: #b9c7ee;
+  --callout: rgba(91, 124, 250, 0.08);
+  --grad: linear-gradient(90deg, #5b7cfa, #7ec3e6);
+  --desk: #e5eaf5;
+  --paper-fill: #ffffff;
+  --paper-stroke: #3b4459;
+  --marker: #e8b400;
+  --marker-stroke: #8a6400;
+  --tip: #5b7cfa;
+  --pick: #269764;
+  --drop: #d46b42;
+}
+
+.dark {
+  --background: #060709;
+  --foreground: #f3f4f6;
+  --card: #101217;
+  --card-foreground: #f3f4f6;
+  --popover: #101217;
+  --popover-foreground: #f3f4f6;
+  --primary: #5b7cfa;
+  --primary-foreground: #06070a;
+  --secondary: #0c0e13;
+  --secondary-foreground: #f3f4f6;
+  --muted: #14171d;
+  --muted-foreground: #8b9099;
+  --accent: #5b7cfa;
+  --accent-foreground: #06070a;
+  --destructive: #e39a74;
+  --destructive-foreground: #06070a;
+  --border: #1f2229;
+  --input: #2e3858;
+  --ring: #9fb4ff;
+  --ok: #58c08a;
+  --warn: #e39a74;
+  --gold: #7ec3e6;
+  --cyan: #7ec3e6;
+  --soft: #9fb4ff;
+  --callline: #2e3858;
+  --callout: rgba(91, 124, 250, 0.07);
+  --grad: linear-gradient(90deg, #5b7cfa, #7ec3e6);
+  --desk: #0c0e13;
+  --paper-fill: #f3f4f6;
+  --paper-stroke: #9fb4ff;
+  --marker: #f0b429;
+  --marker-stroke: #d89a12;
+  --tip: #7ec3e6;
+  --pick: #58c08a;
+  --drop: #e39a74;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-ok: var(--ok);
+  --color-warn: var(--warn);
+  --color-gold: var(--gold);
+  --color-cyan: var(--cyan);
+  --color-soft: var(--soft);
+  --color-callline: var(--callline);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: var(--radius);
+  --radius-lg: calc(var(--radius) + 4px);
+  --font-sans: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html,
+  body,
+  #root {
+    min-height: 100%;
+  }
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+  }
+  .dark body {
+    background:
+      radial-gradient(900px 560px at 96% -10%, rgba(72, 96, 200, 0.24), transparent 62%),
+      radial-gradient(700px 500px at -10% 70%, rgba(126, 195, 230, 0.07), transparent 60%),
+      var(--background);
+  }
+}
+
+/* Navbe Ghost HUD components, sprite animations, and Map SVG classes. */
+@layer components {
+  .navbe-grad-text {
+    background: var(--grad);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .btn-navbe {
+    background: var(--grad);
+    color: #06070a;
+    box-shadow: 0 0 0 1px rgba(159, 180, 255, 0.3), 0 8px 30px -10px #5b7cfa;
+  }
+  .btn-navbe:hover:not(:disabled) {
+    filter: brightness(1.08);
+  }
+  .hud-frame {
+    position: relative;
+    box-shadow: 0 24px 70px -40px rgba(91, 124, 250, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  }
+  .hud-frame::before,
+  .hud-frame::after {
+    content: "";
+    position: absolute;
+    width: 14px;
+    height: 14px;
+    border: 2px solid var(--soft);
+    opacity: 0.55;
+    pointer-events: none;
+  }
+  .hud-frame::before {
+    top: 8px;
+    left: 8px;
+    border-right: 0;
+    border-bottom: 0;
+    border-radius: 5px 0 0 0;
+  }
+  .hud-frame::after {
+    bottom: 8px;
+    right: 8px;
+    border-left: 0;
+    border-top: 0;
+    border-radius: 0 0 5px 0;
+  }
+  .pbar {
+    display: flex;
+    gap: 3px;
+  }
+  .pbar span {
+    flex: 1;
+    height: 9px;
+    border-radius: 2px;
+    background: var(--muted);
+    transition: background 0.35s;
+  }
+  .pbar--ok span.on {
+    background: var(--ok);
+    box-shadow: 0 0 8px rgba(88, 192, 138, 0.4);
+  }
+  .pbar--blue span.on {
+    background: var(--soft);
+    box-shadow: 0 0 8px rgba(159, 180, 255, 0.35);
+  }
+  .pbar--warn span.on {
+    background: var(--warn);
+    box-shadow: 0 0 8px rgba(227, 154, 116, 0.4);
+  }
+
+  /* Ghost sprite animations from Navbe */
+  .sprite { overflow: visible; flex: none; }
+  .sprite__body { animation: gh-bob 3.2s ease-in-out infinite; transform-origin: 50% 100%; transition: opacity 0.6s, filter 0.4s; }
+  .sprite--sad .sprite__body { animation-duration: 4.5s; filter: saturate(0.75); }
+  .sprite--gone .sprite__body { opacity: 0.35; filter: grayscale(1); animation: none; transform: translateY(5px); }
+  .sprite--won .sprite__body { animation: gh-hop 0.9s ease-in-out infinite; }
+  .sprite .tear { animation: gh-tear 1.6s ease-in infinite; }
+
+  /* Map SVG classes */
+  .desk { fill: var(--desk); }
+  .paper { fill: var(--paper-fill); stroke: var(--paper-stroke); stroke-width: 1.2; }
+  .marker { fill: var(--marker); stroke: var(--marker-stroke); stroke-width: 1; }
+  .dot.marker-dot { fill: var(--marker-stroke); }
+  .dot.tip { fill: var(--tip); }
+  .dot.pick { fill: var(--pick); }
+  .dot.drop { fill: var(--drop); }
+  .arm-trace { stroke: var(--tip); stroke-width: 2; fill: none; }
+  .arm-joint { fill: var(--tip); }
+  .pen-cap { fill: var(--tip); }
+  .map-label { font: 500 9px var(--font-mono); fill: var(--muted-foreground); }
+}
+
+@keyframes gh-bob { 50% { transform: translateY(-5px); } }
+@keyframes gh-hop { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-8px) scaleY(1.03); } }
+@keyframes gh-tear { 0% { transform: translateY(-2px); opacity: 0; } 30% { opacity: 1; } 100% { transform: translateY(12px); opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .sprite__body, .sprite .tear { animation: none !important; }
 }

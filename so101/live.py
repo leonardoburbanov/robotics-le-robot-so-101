@@ -7,6 +7,7 @@ import json
 import socket
 import threading
 from contextlib import asynccontextmanager
+from collections.abc import Callable
 from typing import Any
 
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
@@ -52,8 +53,14 @@ async def _broadcast(payload: str) -> None:
         _clients.discard(ws)
 
 
-def start(host: str = HOST, port: int = PORT) -> None:
+def start(
+    host: str = HOST,
+    port: int = PORT,
+    configure: Callable[[FastAPI], None] | None = None,
+) -> None:
     """Start FastAPI + uvicorn in a daemon thread. Safe to call once.
+
+    configure receives the app so other modules can add their routes (see so101.serve).
 
     Binds the port on this thread first, so a busy 8765 stops the program
     before the robot is touched.
@@ -86,6 +93,8 @@ def start(host: str = HOST, port: int = PORT) -> None:
         allow_methods=["*"],
         allow_headers=["*"],
     )
+    if configure is not None:
+        configure(app)
 
     @app.get("/state")
     def get_state() -> dict[str, Any]:
